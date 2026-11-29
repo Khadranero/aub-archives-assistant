@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUB Archives Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, institutional, a reading-room service desk.
+   IDEA: an archive request slip that gets stamped and routed.
+   PICTURE: the live assistant itself: request in, routed slip out.
+   COLOUR and TYPE: AUB maroon on warm paper (matches the deck); Newsreader + Plus Jakarta Sans.
+   LAYOUT: tool first (input left, result right), then sample database, then how it works. */
+:root{color-scheme:light dark;
+--bg:light-dark(#faf8f5,#17120f);--card:light-dark(#ffffff,#221b17);--ink:light-dark(#1c1917,#f3eee9);
+--mute:light-dark(#6b625b,#b3a89f);--line:light-dark(#e6dfd7,#3a302a);--m:light-dark(#840132,#e46a92);
+--mbg:light-dark(#f6e8ee,#3a1a26);--gold:light-dark(#9a6a12,#e0b860);--gbg:light-dark(#fbf1dc,#3a2e16);
+--ok:light-dark(#22613f,#7fd3a3);--okbg:light-dark(#e5f3eb,#163024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:30px;margin-bottom:14px}h3{font-size:20px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.sub{color:var(--mute);max-width:66ch;margin:10px 0 0}
+.tool{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(60,20,30,.35)}
+label{font-weight:700;display:block;margin-bottom:8px}
+textarea{width:100%;min-height:150px;font:16px/1.5 inherit;font-family:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus,button:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--m);color:var(--m)}
+.go{min-height:48px;width:100%;border:0;border-radius:10px;background:var(--m);color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer}
+:root[data-theme=dark] .go{color:#1c0a10}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{color:#1c0a10}}
+.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px}
+.steps li.on{color:var(--ink)}.steps li.on .dot{border-color:var(--m);background:var(--m);color:#fff}
+.slip{position:relative}
+.empty{color:var(--mute);padding:40px 10px;text-align:center}
+.slipHead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+.tid{font-weight:700;color:var(--m);white-space:nowrap}
+.sec{margin:16px 0 6px;font-weight:700;color:var(--m);font-size:14px}
+.kv{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 12px;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-warn{background:var(--gbg);color:var(--gold)}.t-m{background:var(--mbg);color:var(--m)}
+ul.r{margin:4px 0;padding-left:20px}ul.r li{margin:4px 0}
+.msg{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-style:italic}
+.stamp{position:absolute;top:18px;right:18px;transform:rotate(-8deg);border:2px solid var(--m);color:var(--m);border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px;opacity:.85}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.how p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:6px}.stamp{position:static;display:inline-block;margin-bottom:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>AUB Archives Request Assistant</h1>
+  <p class="sub">Type a research request the way a researcher would. The assistant reads it, searches the integrated archival database, and routes it: digital delivery, a reading-room booking, or a manual search by staff. Security clearance and handling decisions stay with authorized staff.</p>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:12px"><div class="wrap tool">
+  <form class="card" id="f">
+    <label for="q">Researcher request</label>
+    <textarea id="q" placeholder="e.g. I'm an external PhD researcher based in Paris looking for Daniel Bliss correspondence from 1866–1870."></textarea>
+    <div class="chips" id="chips"></div>
+    <button class="go" type="submit">Submit request</button>
+    <ol class="steps" id="steps">
+      <li><span class="dot">1</span>Read the request (who, what, when)</li>
+      <li><span class="dot">2</span>Search the integrated database</li>
+      <li><span class="dot">3</span>Choose the route and draft staff actions</li>
+    </ol>
+  </form>
+  <div class="card slip" id="out" aria-live="polite"><p class="empty">The routed request will appear here.<br>Try one of the sample requests on the left.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Sample integrated database</h2>
+  <p class="sub" style="margin:0 0 14px">Stands in for the integrated database in our TO-BE model, which links Alma, Primo, Word finding aids and digital collections. Sample records built by our team for this prototype.</p>
+  <div class="card scroll"><table class="stack" id="db"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How the assistant improves the process</h2>
+  <div class="how">
+    <div class="card"><h3>Intake triage</h3><p>Turns a free-text email-style request into structured fields: researcher type, residency, topic, dates and visit timing. This replaces the administrator's manual review step.</p></div>
+    <div class="card"><h3>One search, not four</h3><p>Checks location, processing status and digital availability in one place, instead of cross-checking Alma, Primo and Word finding aids by hand.</p></div>
+    <div class="card"><h3>Routing</h3><p>Sends digitized material straight to the portal and books physical visits. It flags unprocessed collections for a single manual search, recorded afterwards.</p></div>
+    <div class="card"><h3>Humans stay in control</h3><p>For non-resident visitors it drafts the Protection Office clearance request; staff approve it. Efficiency: less manual work and email. Effectiveness: the right route the first time.</p></div>
+  </div>
+  <p class="note">INFO 200 prototype. Request understanding runs in this page using keyword and pattern matching; in the full solution this step would be an AI language model connected to the portal.</p>
+</div></section>
+</main>
+
+<script>
+{
+const DB=[
+["AUB-PP-0412","Presidential Papers - Daniel Bliss","Correspondence with Syrian Protestant College trustees","1866-1870","4","12","Processed","Partially digitized",14,"22","Fragile; supervised viewing only"],
+["AUB-PP-0415","Presidential Papers - Daniel Bliss","Personal letters and family correspondence","1871-1880","5","3","Processed","Not digitized",0,"40","Supervised viewing only"],
+["AUB-PP-0731","Presidential Papers - Howard Bliss","Reports to the Board of Trustees","1903-1920","11","2","Processed","Fully digitized",120,"0","Available online"],
+["AUB-PH-1980-01","AUB Photograph Collection","Campus life photographs (College Hall and Main Gate)","1980","32","1","Processed","Fully digitized",85,"0","Available online"],
+["AUB-PH-1980-02","AUB Photograph Collection","Commencement ceremony photographs","1980","32","2","Processed","Partially digitized",30,"45","Prints handled with gloves"],
+["AUB-OUTLOOK-1975","Student Publications - Outlook","Bound issues of Outlook student newspaper","1975-1979","48","","Processed","Fully digitized",600,"0","Available online"],
+["AUB-MAP-019","Rare Maps","Hand-drawn maps of Mount Lebanon","1860-1890","M2","7","Processed","Not digitized",0,"9","Oversized; staff retrieval required"],
+["AUB-DON-2024-07","Donated Collection - Alumni Papers","Unsorted donation of alumni letters and photographs","1940-1990","UNASSIGNED","","Unprocessed","Not digitized",0,"unknown","No box-level index yet; manual search required"],
+["AUB-DON-2025-02","Donated Collection - Faculty Records","Faculty lecture notes and departmental memos","1950-1975","UNASSIGNED","","Unprocessed","Not digitized",0,"unknown","No box-level index yet; manual search required"]
+].map(r=>({id:r[0],col:r[1],desc:r[2],dates:r[3],box:r[4],folder:r[5],proc:r[6],dig:r[7],pages:r[8],phys:r[9],notes:r[10]}));
+
+const SAMPLES=[
+ ["1980 campus photos","I am a second-year AUB student looking for pictures taken on campus in 1980."],
+ ["Bliss letters, visitor from Paris","I'm an external PhD researcher based in Paris. I need Daniel Bliss's correspondence from 1866–1870 and I'd like to visit next month."],
+ ["Alumni letters, 1960s","I'm a faculty member researching AUB alumni letters from the 1960s."]
+];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SYN={picture:"photo",pictures:"photo",photo:"photo",photos:"photo",photograph:"photo",photographs:"photo",image:"photo",images:"photo",
+letter:"letter",letters:"letter",correspondence:"letter",map:"map",maps:"map",newspaper:"newspaper",newspapers:"newspaper",outlook:"newspaper",
+publication:"newspaper",publications:"newspaper",magazine:"newspaper",magazines:"newspaper",report:"report",reports:"report",trustee:"trustee",trustees:"trustee",
+commencement:"commencement",graduation:"commencement",lecture:"lecture",lectures:"lecture",memo:"memo",memos:"memo",alumni:"alumni",alumnus:"alumni",
+bliss:"bliss",daniel:"daniel",howard:"howard",campus:"campus",president:"presidential",presidential:"presidential",presidents:"presidential",
+family:"family",personal:"personal",hall:"hall",gate:"gate",mount:"mount"};
+const toks=t=>t.toLowerCase().replace(/'s\b/g,"").split(/[^a-z]+/).map(w=>SYN[w]).filter(Boolean);
+const rng=s=>{const m=String(s).match(/(\d{4})(?:\s*-\s*(\d{4}))?/);return m?[+m[1],+(m[2]||m[1])]:null};
+
+function parse(text){
+  const t=text.trim(), low=t.toLowerCase();
+  let rest=t, years=[];
+  rest=rest.replace(/\b(1[5-9]\d\d|20\d\d)\s*(?:-|–|—|to|until)\s*(1[5-9]\d\d|20\d\d)\b/gi,(m,a,b)=>{years.push([+a,+b]);return " "});
+  rest=rest.replace(/\b(1[5-9]\d0|20\d0)'?s\b/gi,(m,a)=>{years.push([+a,+a+9]);return " "});
+  rest.replace(/\b(1[5-9]\d\d|20\d\d)\b/g,(m,a)=>{years.push([+a,+a]);return m});
+  let who="Researcher (type not stated)";
+  if(/\bfaculty|professor|lecturer\b/i.test(low)) who="AUB faculty member";
+  else if(/\b(aub )?student\b/.test(low)&&!/phd|external/.test(low)) who="AUB student";
+  else if(/\bphd|doctoral\b/.test(low)) who=/external|based in|from/.test(low)?"External PhD researcher":"PhD researcher";
+  else if(/journalist/.test(low)) who="Journalist (external)";
+  else if(/historian|external|researcher/.test(low)) who="External researcher";
+  const locM=t.match(/\b(?:based in|living in|coming from|from|in)\s+([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?)/);
+  let place=locM&&!/^(AUB|Daniel|Howard|Presidential|College|Main|Mount|January|February|March|April|May|June|July|August|September|October|November|December)/.test(locM[1])?locM[1]:null;
+  let resident=null;
+  if(place) resident=/lebanon|beirut|tripoli|saida|sidon|tyre|jounieh|byblos|zahle/i.test(place);
+  else if(/aub (student|faculty)|faculty member|i am a .*student|i'm a .*student/i.test(low)) resident=true;
+  const visitM=low.match(/\b(next (?:week|month|semester|year)|tomorrow|this (?:week|month)|in (?:a|two|three|\d+) (?:days?|weeks?|months?)|in (?:january|february|march|april|may|june|july|august|september|october|november|december))\b/);
+  const wantsVisit=/visit|come to|in person|reading room|on campus to/.test(low)&&!/pictures taken on campus/.test(low);
+  const keys=[...new Set(toks(rest.replace(/\b(i am|i'm|im)\s+an?\s+[^.,]*?(?=\s+(?:researching|looking|seeking|interested|who|and|wanting|want|wants|need|needs|would|requesting|hoping|asking)\b|[.,]|$)/i," ")))];
+  return {who,place,resident,years,keys,visit:visitM?visitM[1]:(wantsVisit?"Date not stated":"Not stated")};
+}
+
+function search(p){
+  if(!p.keys.length) return [];
+  return DB.map(r=>{
+    const rt=new Set(toks(r.col+" "+r.desc)); const hit=p.keys.filter(k=>rt.has(k)).length;
+    const d=rng(r.dates); const dateOk=!p.years.length||p.years.some(([a,b])=>d&&a<=d[1]&&b>=d[0]);
+    return {r,score:dateOk?hit:0};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).filter((x,i,arr)=>x.score===arr[0].score).map(x=>x.r);
+}
+
+function route(p,ms){
+  const routes=[],staff=[];let physical=false;
+  for(const r of ms){
+    if(r.proc==="Unprocessed"){physical=true;routes.push(`<b>${esc(r.id)}</b>: collection is unprocessed. Routed to archives staff for a one-time manual search; the box location will be recorded in the database afterwards.`);staff.push(`Manual search of ${esc(r.col)} (${esc(r.dates)}), then record box location.`);}
+    else if(r.dig==="Fully digitized") routes.push(`<b>${esc(r.id)}</b>: fully digitized (${r.pages} pages). Digital delivery through the researcher's portal account.`);
+    else if(r.dig==="Partially digitized"){physical=true;routes.push(`<b>${esc(r.id)}</b>: ${r.pages} pages digitized, sent through the portal; ${esc(r.phys)} physical-only items need a reading-room booking.`);staff.push(`Retrieve Box ${esc(r.box)}${r.folder?", Folder "+esc(r.folder):""} before the visit (${esc(r.notes.toLowerCase())}).`);}
+    else {physical=true;routes.push(`<b>${esc(r.id)}</b>: not digitized. Reading-room booking; staff retrieve Box ${esc(r.box)} before the visit.`);staff.push(`Retrieve Box ${esc(r.box)}${r.folder?", Folder "+esc(r.folder):""} before the visit (${esc(r.notes.toLowerCase())}).`);}
+  }
+  if(!ms.length){routes.push("No matching records in the database. Request routed to an archivist for review.");staff.push("Archivist to review the request and reply to the researcher.");}
+  if(physical){
+    if(p.resident===false) staff.unshift(`Clearance request drafted for the AUB Protection Office (visitor from ${esc(p.place)}). <b>Staff to review and forward for approval.</b>`);
+    else if(p.resident===null) staff.unshift("Residency not stated: staff to confirm whether Protection Office clearance is needed.");
+    if(ms.some(r=>r.proc==="Processed"&&r.dig!=="Fully digitized")) staff.push("Send the researcher the reading-room booking link; confirm slot and send reminders.");
+  }
+  return {routes,staff,physical};
+}
+
+function message(p,ms,R){
+  if(!ms.length) return "Thank you for your request. We could not find a direct match in our catalog, so an archivist will review it and contact you shortly.";
+  const dig=ms.filter(r=>r.dig!=="Not digitized"&&r.proc==="Processed").length;
+  let m="Thank you for your request. ";
+  if(dig) m+=`We found ${dig===1?"a matching item":"matching items"} with digitized copies, now available in your portal account. `;
+  if(R.physical&&ms.some(r=>r.proc==="Processed"&&r.dig!=="Fully digitized")) m+="Some originals can only be viewed in person, so please book a reading-room slot using the link we sent. ";
+  if(ms.some(r=>r.proc==="Unprocessed")) m+="Part of what you asked for is in a collection we are still processing; our staff will search it and update you. ";
+  if(p.resident===false&&R.physical) m+="As a visitor from outside Lebanon, you will also receive a campus security clearance request to complete before your visit.";
+  return m.trim();
+}
+
+let n=0;
+const tag=r=>r.proc==="Unprocessed"?'<span class="tag t-m">Unprocessed</span>':'<span class="tag t-ok">Processed</span>';
+const dtag=r=>r.dig==="Fully digitized"?'<span class="tag t-ok">Digitized</span>':r.dig==="Partially digitized"?'<span class="tag t-warn">Partial</span>':'<span class="tag t-m">Physical only</span>';
+
+function render(text){
+  const p=parse(text),ms=search(p),R=route(p,ms);n++;
+  const id="REQ-2026-"+String(1040+n).padStart(4,"0");
+  const yrs=p.years.length?p.years.map(([a,b])=>a===b?a:a+"–"+b).join(", "):"Not stated";
+  const stamp=!ms.length?"TO ARCHIVIST":ms.some(r=>r.proc==="Unprocessed")?"MANUAL SEARCH":R.physical?"BOOK VISIT":"DIGITAL";
+  document.getElementById("out").innerHTML=`
+  <div class="stamp">${stamp}</div>
+  <div class="slipHead"><h3>Routed request</h3><span class="tid">${id}</span></div>
+  <div class="sec">Request summary</div>
+  <dl class="kv"><dt>Researcher</dt><dd>${esc(p.who)}${p.place?" · "+esc(p.place):""}</dd>
+  <dt>Looking for</dt><dd>${p.keys.length?esc(p.keys.join(", ")):"Could not identify a topic"}</dd>
+  <dt>Dates</dt><dd>${esc(yrs)}</dd><dt>Visit</dt><dd>${esc(p.visit)}</dd></dl>
+  <div class="sec">Matches in the integrated database</div>
+  ${ms.length?`<div class="scroll"><table class="stack"><thead><tr><th>Item ID</th><th>Collection / description</th><th>Box / folder</th><th>Status</th><th>Digital</th></tr></thead><tbody>
+  ${ms.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.col)}<br><span style="color:var(--mute)">${esc(r.desc)} (${esc(r.dates)})</span></td><td>${r.box==="UNASSIGNED"?"Not yet assigned":esc(r.box)+(r.folder?" / "+esc(r.folder):"")}</td><td>${tag(r)}</td><td>${dtag(r)}</td></tr>`).join("")}</tbody></table></div>`:'<p style="margin:4px 0">No matching records.</p>'}
+  <div class="sec">Recommended route</div><ul class="r">${R.routes.map(x=>`<li>${x}</li>`).join("")}</ul>
+  <div class="sec">Staff actions (need human approval)</div><ul class="r">${R.staff.length?R.staff.map(x=>`<li>${x}</li>`).join(""):"<li>None: fully automated digital delivery.</li>"}</ul>
+  <div class="sec">Message to researcher</div><div class="msg">${esc(message(p,ms,R))}</div>`;
+}
+
+const steps=[...document.querySelectorAll("#steps li")];
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.getElementById("f").addEventListener("submit",e=>{
+  e.preventDefault();const text=document.getElementById("q").value;
+  if(!text.trim()){document.getElementById("out").innerHTML='<p class="empty">Type a request first, or pick a sample.</p>';return}
+  steps.forEach(s=>s.classList.remove("on"));
+  if(reduce){steps.forEach(s=>s.classList.add("on"));render(text);return}
+  document.getElementById("out").innerHTML='<p class="empty">Processing request…</p>';
+  steps.forEach((s,i)=>setTimeout(()=>s.classList.add("on"),350*(i+1)));
+  setTimeout(()=>render(text),350*steps.length+250);
+});
+document.getElementById("chips").innerHTML=SAMPLES.map((s,i)=>`<button type="button" class="chip" data-i="${i}">${esc(s[0])}</button>`).join("");
+document.getElementById("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;document.getElementById("q").value=SAMPLES[+b.dataset.i][1];document.getElementById("f").requestSubmit()});
+document.getElementById("db").innerHTML=`<thead><tr><th>Item ID</th><th>Collection</th><th>Description</th><th>Dates</th><th>Box / folder</th><th>Status</th><th>Digital</th></tr></thead><tbody>${DB.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.col)}</td><td>${esc(r.desc)}</td><td style="white-space:nowrap">${esc(r.dates)}</td><td>${r.box==="UNASSIGNED"?"Not assigned":esc(r.box)+(r.folder?" / "+esc(r.folder):"")}</td><td>${tag(r)}</td><td>${dtag(r)}</td></tr>`).join("")}</tbody>`;
+}
+</script>
+</body>
+</html>
